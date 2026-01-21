@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Question tracker</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+:root {
+    --bg: #0b0e14;
+    --card: rgba(255,255,255,0.06);
+    --border: rgba(255,255,255,0.08);
+    --text: #eaeaf0;
+    --muted: #9aa0b4;
+    --glow: rgba(255,255,255,0.15);
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top, #14182a, #0b0e14);
+    color: var(--text);
+    padding: 16px;
+}
+
+h1 {
+    text-align: center;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 14px;
+}
+
+.dashboard {
+    max-width: 900px;
+    margin: auto;
+    display: grid;
+    gap: 16px;
+}
+
+.panel {
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+}
+
+/* ===== STATS ===== */
+.stats {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 14px;
+    text-align: center;
+}
+
+.stat {
+    padding: 16px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(0,0,0,0.2));
+    border: 1px solid var(--border);
+}
+
+.stat h2 {
+    margin: 0;
+    font-size: 34px;
+    font-weight: 700;
+    transition: transform 0.2s;
+}
+
+.stat p {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+
+
+.total {
+    grid-column: span 3;
+    margin-top: 6px;
+    background: linear-gradient(135deg, #2b2f3a, #1a1d28);
+}
+
+.total h2 {
+    font-size: 42px;
+}
+
+/* ===== BUTTONS ===== */
+.buttons {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+}
+
+.btn {
+    padding: 18px;
+    font-size: 16px;
+    border-radius: 16px;
+    border: none;
+    cursor: pointer;
+    font-weight: 700;
+    color: #000;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.btn:active {
+    transform: scale(0.96);
+}
+
+.physics-btn {
+    background: linear-gradient(135deg, #ff6b6b, #ff8787);
+}
+
+.maths-btn {
+    background: linear-gradient(135deg, #51cf66, #69db7c);
+}
+
+.chemistry-btn {
+    background: linear-gradient(135deg, #4dabf7, #74c0fc);
+}
+
+/* ===== ACTIONS ===== */
+.actions {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+}
+
+.action-btn {
+    padding: 12px 22px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+}
+
+/* ===== TABLE ===== */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+}
+
+th {
+    color: var(--muted);
+}
+
+/* ===== MOBILE ===== */
+@media (max-width: 600px) {
+    .buttons {
+        grid-template-columns: 1fr;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🚀 Daily Question tracker1</h1>
+
+<div class="dashboard">
+
+    <!-- STATS -->
+    <div class="panel stats">
+        <div class="stat">
+            <h2 id="p">0</h2>
+            <p>Physics</p>
+        </div>
+
+        <div class="stat maths">
+            <h2 id="m">0</h2>
+            <p>Maths</p>
+        </div>
+
+        <div class="stat">
+            <h2 id="c">0</h2>
+            <p>Chemistry</p>
+        </div>
+
+        <div class="stat total">
+            <h2 id="t">0</h2>
+            <p>Total Questions Solved</p>
+        </div>
+    </div>
+
+    <!-- BUTTONS -->
+    <div class="panel buttons">
+        <button class="btn physics-btn" onclick="add('physics')">+ Physics</button>
+        <button class="btn maths-btn" onclick="add('maths')">+ Maths</button>
+        <button class="btn chemistry-btn" onclick="add('chemistry')">+ Chemistry</button>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="panel actions">
+        <button class="action-btn" onclick="confirmUndo()">↩ Undo</button>
+        <button class="action-btn" onclick="confirmRedo()">↪ Redo</button>
+    </div>
+
+    <!-- CHART -->
+    <div class="panel">
+        <canvas id="chart"></canvas>
+    </div>
+
+    <!-- TABLE -->
+    <div class="panel">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>P</th>
+                    <th>M</th>
+                    <th>C</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody id="log"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<audio id="clickSound">
+    <source src="Achievement Sound Effect.mp3">
+</audio>
+
+
+
+
+
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = "https://abekuidlxeqianyniomc.supabase.co";
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFiZWt1aWRseGVxaWFueW5pb21jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkwMTExNDYsImV4cCI6MjA4NDU4NzE0Nn0.iCHKBqRmR6PejQHH6INadbJGPuGaO9oaXKVu6Ho2fIc";
+
+  const supabase = supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+
+let future = [];
+
+const today = () => new Date().toISOString().split("T")[0];
+
+function init() {
+    if (!data[today()]) {
+        data[today()] = { physics: 0, chemistry: 0, maths: 0 };
+    }
+}
+
+function reward() {
+    confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+    document.getElementById("clickSound").play();
+    if (navigator.vibrate) navigator.vibrate(60);
+}
+
+function pop(el) {
+    el.style.transform = "scale(1.15)";
+    setTimeout(() => el.style.transform = "scale(1)", 150);
+}
+
+function add(subject) {
+    init();
+    reward();
+    history.push({ subject, date: today() });
+    future = [];
+    data[today()][subject]++;
+    save();
+}
+
+function confirmUndo() {
+    if (confirm("Undo last action?")) undo();
+}
+
+function confirmRedo() {
+    if (confirm("Redo last undone action?")) redo();
+}
+
+function undo() {
+    const last = history.pop();
+    if (!last) return;
+    data[last.date][last.subject]--;
+    future.push(last);
+    save();
+}
+
+function redo() {
+    const next = future.pop();
+    if (!next) return;
+    data[next.date][next.subject]++;
+    history.push(next);
+    save();
+}
+
+
+
+async function saveToCloud() {
+  const today = new Date().toISOString().split("T")[0];
+  const d = data[today];
+
+  await supabase
+    .from("tracker2")
+    .upsert({
+      date: today,
+      physics: d.physics,
+      maths: d.maths,
+      chemistry: d.chemistry
+    });
+}
+async function loadFromCloud() {
+  const { data: rows } = await supabase
+    .from("tracker2")
+    .select("*");
+
+  data = {};
+  rows.forEach(r => {
+    data[r.date] = {
+      physics: r.physics,
+      maths: r.maths,
+      chemistry: r.chemistry
+    };
+  });
+
+  render();
+}
+function save() {
+  saveToCloud();
+  render();
+}
+
+function render() {
+    init();
+    const d = data[today()];
+    p.innerText = d.physics; pop(p);
+    m.innerText = d.maths; pop(m);
+    c.innerText = d.chemistry; pop(c);
+    t.innerText = d.physics + d.chemistry + d.maths; pop(t);
+    renderTable();
+    renderChart();
+}
+
+function renderTable() {
+    log.innerHTML = "";
+    Object.keys(data).forEach(date => {
+        const v = data[date];
+        log.innerHTML += `
+        <tr>
+            <td>${date}</td>
+            <td>${v.physics}</td>
+            <td>${v.maths}</td>
+            <td>${v.chemistry}</td>
+            <td>${v.physics + v.chemistry + v.maths}</td>
+        </tr>`;
+    });
+}
+
+let chart;
+function renderChart() {
+    const labels = Object.keys(data);
+    const values = labels.map(d => {
+        const v = data[d];
+        return v.physics + v.chemistry + v.maths;
+    });
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(document.getElementById("chart"), {
+        type: "line",
+        data: {
+            labels,
+            datasets: [{
+                label: "Questions / Day",
+                data: values,
+                borderWidth: 3,
+                tension: 0.4
+            }]
+        }
+    });
+}
+
+loadFromCloud();
+
+</script>
+
+</body>
+</html>
